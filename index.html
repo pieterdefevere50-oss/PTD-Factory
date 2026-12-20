@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipdesk – Forex calendar, rates and news</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#edf0f3;--panel:#fff;--ink:#101c28;--mute:#5d6b79;--line:#d5dbe2;--accent:#1b4fd6;--now:#e8efff;
+--high:#c62f2f;--med:#d9861a;--low:#b3a02e;--up:#16794c;--down:#c62f2f;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0e141b;--panel:#151d26;--ink:#e6ecf2;--mute:#8a98a6;--line:#27323e;--accent:#7b9dff;--now:#1a2740;--up:#4cc58b;--down:#ff7b7b;color-scheme:dark}}
+*{box-sizing:border-box}
+html{padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.bar{max-width:1180px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+.brand{font-weight:600;font-size:20px;letter-spacing:-.02em;margin-right:auto}
+.brand i{font-style:normal;color:var(--accent)}
+.next{font-size:14px;color:var(--mute)}.next b{color:var(--ink);font-weight:600}
+select,button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 9px;cursor:pointer}
+.clock{font-weight:500}
+main{max-width:1180px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.filters{display:flex;flex-wrap:wrap;gap:8px 18px;padding:12px;border-bottom:1px solid var(--line);align-items:center}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{padding:3px 10px;font-size:13px;border-radius:999px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.High{background:var(--high)}.Medium{background:var(--med)}.Low{background:var(--low)}.Holiday{background:var(--mute)}
+.day{position:sticky;top:var(--hh,52px);background:var(--bg);padding:6px 12px;font-weight:600;font-size:13px;border-bottom:1px solid var(--line);z-index:2}
+.day span{color:var(--accent);margin-left:8px}
+.row{display:grid;grid-template-columns:56px 48px 18px minmax(0,1fr) 78px 78px;gap:8px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line)}
+.row.past{opacity:.5}
+.row.next-ev{background:var(--now);box-shadow:inset 3px 0 var(--accent)}
+.row .c{font-weight:600}.row .t{color:var(--mute)}
+.row .v{text-align:right}
+.cols{display:grid;grid-template-columns:56px 48px 18px minmax(0,1fr) 78px 78px;gap:8px;padding:7px 12px;font-size:12px;color:var(--mute);border-bottom:1px solid var(--line)}
+.cols span:nth-last-child(-n+2){text-align:right}
+@media(max-width:560px){.row,.cols{grid-template-columns:48px 40px 14px minmax(0,1fr) 54px 54px;gap:5px;padding-left:8px;padding-right:8px;font-size:13px}}
+.empty{padding:28px 16px;color:var(--mute)}
+aside .panel{margin-bottom:16px}
+h2{font-size:14px;margin:0;padding:11px 12px;border-bottom:1px solid var(--line);font-weight:600}
+.rate{display:flex;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--line)}
+.rate:last-child,.news:last-child{border-bottom:0}
+.up{color:var(--up)}.down{color:var(--down)}
+.sub{padding:8px 12px;font-size:12px;color:var(--mute)}
+.news{display:block;padding:9px 12px;border-bottom:1px solid var(--line);font-size:14px}
+.news small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+footer{max-width:1180px;margin:0 auto;padding:4px 16px 32px;color:var(--mute);font-size:12px}
+</style>
+</head>
+<body>
+<header id="hd"><div class="bar">
+  <div class="brand">Pip<i>desk</i></div>
+  <div class="next" id="next">Loading calendar…</div>
+  <div class="grp"><span class="clock" id="clock"></span>
+    <select id="tz" aria-label="Time zone"></select></div>
+</div></header>
+
+<main>
+  <section class="panel" aria-label="Economic calendar">
+    <div class="filters">
+      <div class="grp" id="range"><button class="chip" data-r="today" aria-pressed="false">Today</button><button class="chip" data-r="week" aria-pressed="true">Full range</button></div>
+      <div class="grp" id="imp"></div>
+      <div class="grp" id="cur"></div>
+    </div>
+    <div class="cols"><span>Time</span><span>Cur</span><span></span><span>Event</span><span>Forecast</span><span>Previous</span></div>
+    <div id="cal"></div>
+  </section>
+  <aside>
+    <section class="panel"><h2>Major pairs</h2><div id="rates"></div><div class="sub" id="ratesub"></div></section>
+    <section class="panel"><h2>Headlines</h2><div id="news"></div></section>
+  </aside>
+</main>
+<footer id="foot">Calendar data from the Forex Factory public feed. Rates are daily ECB reference rates, not live quotes. Not financial advice.</footer>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const store = { get(k, d){ try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set(k, v){ try { localStorage.setItem(k, v); } catch {} } };
+const ZONES = [['Local','local'],['UTC','UTC'],['New York','America/New_York'],['London','Europe/London'],['Brussels','Europe/Brussels'],['Dubai','Asia/Dubai'],['Tokyo','Asia/Tokyo'],['Sydney','Australia/Sydney']];
+const S = { events: [], cur: new Set(JSON.parse(store.get('cur','[]'))), imp: new Set(JSON.parse(store.get('imp','["High","Medium"]'))), range: 'week', tz: store.get('tz','local') };
+const zone = () => S.tz === 'local' ? undefined : S.tz;
+const fmt = (o, d) => new Intl.DateTimeFormat('en-GB', { timeZone: zone(), ...o }).format(d);
+const dayKey = d => new Intl.DateTimeFormat('en-CA', { timeZone: zone() }).format(d);
+
+// ---------- controls
+$('#tz').innerHTML = ZONES.map(([n,v]) => `<option value="${v}">${n}</option>`).join('');
+$('#tz').value = S.tz;
+$('#tz').onchange = e => { S.tz = e.target.value; store.set('tz', S.tz); drawCal(); tick(); };
+$('#imp').innerHTML = ['High','Medium','Low'].map(i => `<button class="chip" data-i="${i}" aria-pressed="${S.imp.has(i)}"><span class="dot ${i}"></span> ${i}</button>`).join('');
+$('#imp').onclick = e => { const b = e.target.closest('button'); if (!b) return; const i = b.dataset.i; S.imp.has(i) ? S.imp.delete(i) : S.imp.add(i); b.setAttribute('aria-pressed', S.imp.has(i)); store.set('imp', JSON.stringify([...S.imp])); drawCal(); };
+$('#range').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.range = b.dataset.r; [...$('#range').children].forEach(x => x.setAttribute('aria-pressed', x === b)); drawCal(); };
+$('#cur').onclick = e => { const b = e.target.closest('button'); if (!b) return; const c = b.dataset.c; S.cur.has(c) ? S.cur.delete(c) : S.cur.add(c); store.set('cur', JSON.stringify([...S.cur])); drawCur(); drawCal(); };
+function drawCur(){
+  const order = ['USD','EUR','GBP','JPY','AUD','CAD','CHF','NZD','CNY'];
+  const have = [...new Set(S.events.map(e => e.currency))].sort((a,b) => (order.indexOf(a)+1||99) - (order.indexOf(b)+1||99));
+  $('#cur').innerHTML = have.map(c => `<button class="chip" data-c="${c}" aria-pressed="${S.cur.has(c)}">${c}</button>`).join('');
+}
+
+// ---------- calendar
+const visible = () => S.events.filter(e => {
+  const lvl = e.impact === 'Holiday' ? 'Low' : e.impact;
+  return S.imp.has(lvl) && (!S.cur.size || S.cur.has(e.currency)) && (S.range === 'week' || dayKey(new Date(e.time)) === dayKey(new Date()));
+});
+function drawCal(){
+  const list = visible(), now = Date.now();
+  const nextEv = list.find(e => new Date(e.time) > now);
+  if (!list.length) { $('#cal').innerHTML = `<div class="empty">${S.events.length ? 'No events match these filters. Turn on more impact levels or currencies.' : 'No data yet. Run the “Update data” workflow once in the Actions tab.'}</div>`; return; }
+  let html = '', last = '';
+  for (const e of list) {
+    const d = new Date(e.time), k = dayKey(d);
+    if (k !== last) { last = k; html += `<div class="day">${fmt({weekday:'long', day:'numeric', month:'long'}, d)}${k === dayKey(new Date()) ? '<span>Today</span>' : ''}</div>`; }
+    const allDay = e.impact === 'Holiday';
+    html += `<div class="row${d < now ? ' past' : ''}${e === nextEv ? ' next-ev' : ''}">
+      <span class="t">${allDay ? 'All day' : fmt({hour:'2-digit', minute:'2-digit', hour12:false}, d)}</span>
+      <span class="c">${esc(e.currency)}</span><span class="dot ${esc(e.impact)}" title="${esc(e.impact)} impact"></span>
+      <span>${esc(e.title)}</span><span class="v">${esc(e.forecast)}</span><span class="v">${esc(e.previous)}</span></div>`;
+  }
+  $('#cal').innerHTML = html;
+}
+
+// ---------- clock + countdown
+function tick(){
+  const now = new Date();
+  $('#clock').textContent = fmt({weekday:'short', hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false}, now);
+  const n = S.events.filter(e => e.impact === 'High' && new Date(e.time) > now && (!S.cur.size || S.cur.has(e.currency)))[0];
+  if (!n) { $('#next').textContent = S.events.length ? 'No more high-impact events in range' : 'Waiting for data'; return; }
+  let s = Math.floor((new Date(n.time) - now) / 1000);
+  const h = Math.floor(s/3600), m = Math.floor(s%3600/60); s %= 60;
+  $('#next').innerHTML = `Next high impact: <b>${esc(n.currency)} ${esc(n.title)}</b> in <b>${h ? h+'h ' : ''}${m}m ${String(s).padStart(2,'0')}s</b>`;
+}
+setInterval(tick, 1000);
+
+// ---------- rates + news
+const ago = t => { const m = Math.max(0, Math.round((Date.now() - new Date(t)) / 60000)); return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m/60)} h ago` : `${Math.round(m/1440)} d ago`; };
+function drawRates(j){
+  $('#rates').innerHTML = j.rates.map(r => {
+    const dp = r.pair.includes('JPY') ? 3 : 5, up = r.change >= 0;
+    return `<div class="rate"><b>${r.pair.slice(0,3)}/${r.pair.slice(3)}</b><span>${r.price.toFixed(dp)} <span class="${up?'up':'down'}">${up?'+':''}${r.change.toFixed(2)}%</span></span></div>`;
+  }).join('') || '<div class="empty">No rates yet.</div>';
+  $('#ratesub').textContent = j.asOf ? `ECB reference rates, ${j.asOf}` : '';
+}
+function drawNews(j){
+  $('#news').innerHTML = j.items.map(n => `<a class="news" href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}<small>${esc(n.source)}, ${ago(n.time)}</small></a>`).join('') || '<div class="empty">No headlines yet.</div>';
+}
+
+async function load(){
+  const j = f => fetch(`data/${f}.json?t=${Date.now()}`).then(r => { if (!r.ok) throw 0; return r.json(); });
+  const [c, r, n] = await Promise.allSettled([j('calendar'), j('rates'), j('news')]);
+  if (c.status === 'fulfilled') { S.events = c.value.events; drawCur(); drawCal();
+    $('#foot').textContent = `Calendar updated ${c.value.updated ? ago(c.value.updated) : 'never'}. Data: Forex Factory public feed, ECB via Frankfurter, FXStreet and ForexLive headlines. Rates are daily references, not live quotes. Not financial advice.`; }
+  else $('#cal').innerHTML = '<div class="empty">Could not load calendar data. Check that data/calendar.json exists.</div>';
+  if (r.status === 'fulfilled') drawRates(r.value);
+  if (n.status === 'fulfilled') drawNews(n.value);
+  tick();
+}
+$('#hd').style.setProperty('--hh', $('#hd').offsetHeight + 'px');
+load(); setInterval(load, 120000);
+</script>
+</body>
+</html>
